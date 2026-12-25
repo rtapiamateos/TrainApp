@@ -4,6 +4,8 @@ App web instalable con el plan diario, el progreso y las sensaciones. Sin paso d
 
 - `app.js`: vistas (Hoy, Plan, Progreso, Cuéntame). Admite enlaces `#dia=AAAA-MM-DD` y `#dia=AAAA-MM-DD&hecho=1`.
 - `datos.js`: sesión, lectura y escritura en Supabase, copia en el móvil e instalación.
+- `ejercicios.js` y `figuras.js`: explicación y dibujos animados de los ejercicios.
+- `importar.js`: lectura en el móvil del CSV de Hevy y de actividades GPX o TCX.
 - `config.js`: dirección y clave pública de Supabase.
 - `supabase/base.sql`: tabla `docs` y reglas de acceso.
 - `sw.js`: archivos disponibles sin conexión. Al añadir archivos, súmalos a la lista y sube la versión de `CACHE`.
@@ -16,3 +18,4 @@ Los datos no están aquí. Viven en Supabase, separados por usuario: cada cuenta
 2. Pon en `config.js` la dirección y la clave pública (publishable) de tu proyecto. Nunca la clave secreta.
 3. Publica la carpeta con GitHub Pages u otro alojamiento estático con HTTPS.
 4. Abre `https://tu-app/#alta=TU-CODIGO` y crea tu cuenta. El código solo sirve una vez.
+5. En «Conexiones y datos» puedes crear tu plan desde un texto e importar tus entrenos. Para los gráficos por zonas, los avisos y los objetivos, guarda en `docs` un documento `estado/config` con `inicio`, `carrera {fecha, km}`, `peso {desde, meta}`, `banca`, `zonas`, `avisos` y `zonasPulso` (inicio de las zonas 2 a 5).
