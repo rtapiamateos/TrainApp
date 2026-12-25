@@ -146,10 +146,15 @@ window.FIGURAS = (() => {
   }
   const dura = id => window.POSTURAS[id].fn ? window.POSTURAS[id].T : ciclo(id).T;
 
-  function dibuja(ctx, W, H, id, seg, gi, al, enc) {
-    const c = camara(gi, al), { o, J } = escena(id, seg), m = 10, k = Math.min((W - 2 * m) / (enc.b[0] - enc.a[0]), (H - 2 * m) / (enc.b[1] - enc.a[1]), 1.9), ox = W / 2 - k * (enc.a[0] + enc.b[0]) / 2, oy = H - m - k * enc.b[1] - Math.max(0, (H - 2 * m - k * (enc.b[1] - enc.a[1])) / 2);
+  function dibuja(ctx, W, H, id, seg, gi, al, enc, dp = 2) {
+    const c = camara(gi, al), m = 10, k = Math.min((W - 2 * m) / (enc.b[0] - enc.a[0]), (H - 2 * m) / (enc.b[1] - enc.a[1]), 1.9), ox = W / 2 - k * (enc.a[0] + enc.b[0]) / 2, oy = H - m - k * enc.b[1] - Math.max(0, (H - 2 * m - k * (enc.b[1] - enc.a[1])) / 2);
     const P = p => { const v = c(p); return [ox + v[0] * k, oy + v[1] * k, v[2]]; };
     ctx.clearRect(0, 0, W, H); ctx.lineJoin = ctx.lineCap = 'round';
+    if (window.CUERPO3D?.estado === 'si') {
+      const F = window.POSTURAS[id], p = postura(id, seg), J = articula(p), aire = (Math.sin(seg * (F.resp ? 1.05 : 1.9)) * .5 + .5) * (F.resp || .35), e = c([1, 0, 0]), f = c([0, 1, 0]), g = c([0, 0, 1]);
+      if (window.CUERPO3D.pinta(ctx, W, H, dp, { F, id, J, aire, J2: F.otro && articula(F.otro(seg)), x: F.x?.(J, seg, p) }, { x: [e[0], f[0], g[0]], y: [-e[1], -f[1], -g[1]], z: [e[2], f[2], g[2]] }, { k, ox, oy })) return;
+    }
+    const { o, J } = escena(id, seg);
     const poli = (q, f) => { ctx.beginPath(); q.forEach((p, i) => i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1])); ctx.closePath(); ctx.fillStyle = f; ctx.fill(); };
     // Sombra en el suelo, más suave cuanto más lejos está el cuerpo
     for (const q of [J.P, J.C, J.M, J.G, J.Kr, J.Kl, J.Ar, J.Al, V.s(J.Ar, J.Tr, 9), V.s(J.Al, J.Tl, 9), J.Er, J.El, J.Wr, J.Wl]) { const h = Math.max(0, q[1]), r = 22 + h * .1, a = .2 * Math.max(.1, 1 - h / 110), O = P([q[0], .1, q[2]]), A = P([q[0] + r, .1, q[2]]), B = P([q[0], .1, q[2] + r]), gr = ctx.createRadialGradient(0, 0, 0, 0, 0, 1); gr.addColorStop(0, `rgba(40,70,130,${a.toFixed(3)})`); gr.addColorStop(1, 'rgba(40,70,130,0)'); ctx.save(); ctx.transform(A[0] - O[0], A[1] - O[1], B[0] - O[0], B[1] - O[1], O[0], O[1]); ctx.fillStyle = gr; ctx.fillRect(-1, -1, 2, 2); ctx.restore(); }
@@ -176,18 +181,20 @@ window.FIGURAS = (() => {
   }
 
   // Lienzos en pantalla. Tocar para o sigue; arrastrar de lado gira la vista
-  const quieto = matchMedia('(prefers-reduced-motion: reduce)'), E = new WeakMap(); let vivo = 0;
+  const quieto = matchMedia('(prefers-reduced-motion: reduce)'), E = new WeakMap(); let vivo = 0, lento = 0; // lento: fotogramas seguidos que llegan tarde; si son muchos, se pinta con menos detalle
   const estado = b => { let e = E.get(b); if (!e) { const F = window.POSTURAS[b.dataset.f]; e = { t: 0, gi: F.g ?? 25, al: F.h ?? 12, antes: 0 }; E.set(b, e); } return e; };
   function paso(ms) {
-    vivo = 0; let alguno = false;
+    vivo = 0; let alguno = false; const cu = window.CUERPO3D;
+    if (cu?.estado === 'nada') cu.carga(); if (cu?.estado === 'carga') { cu.listo(arranca); return; }
     for (const b of document.querySelectorAll('.fig[data-f]')) {
       if (!b.offsetParent) continue; const r = b.getBoundingClientRect(); alguno = true; if (r.bottom < 0 || r.top > innerHeight) continue;
-      const e = estado(b), cv = b.querySelector('canvas'), W = cv.clientWidth, H = cv.clientHeight, dp = Math.min(3, devicePixelRatio || 1), mueve = b.dataset.p !== '1';
+      const e = estado(b), cv = b.querySelector('canvas'), W = cv.clientWidth, H = cv.clientHeight, dp = Math.min(lento > 25 ? 1.5 : 3, devicePixelRatio || 1), mueve = b.dataset.p !== '1';
+      if (mueve && e.antes && lento <= 25) lento = ms - e.antes > 45 && ms - e.antes < 400 ? lento + 1 : Math.max(0, lento - 2);
       if (mueve && e.antes) e.t += Math.min(.1, (ms - e.antes) / 1000); e.antes = ms;
       const firma = [W, H, e.gi, mueve ? ms : e.t].join(); if (firma === e.firma) continue; e.firma = firma;
       if (cv.width !== Math.round(W * dp)) { cv.width = Math.round(W * dp); cv.height = Math.round(H * dp); }
       if (e.eg !== e.gi) { e.enc = encaja(b.dataset.f, e.gi, e.al); e.eg = e.gi; }
-      const ctx = cv.getContext('2d'); ctx.setTransform(dp, 0, 0, dp, 0, 0); dibuja(ctx, W, H, b.dataset.f, e.t, e.gi, e.al, e.enc);
+      const ctx = cv.getContext('2d'); ctx.setTransform(dp, 0, 0, dp, 0, 0); dibuja(ctx, W, H, b.dataset.f, e.t, e.gi, e.al, e.enc, dp);
     }
     if (alguno) vivo = requestAnimationFrame(paso);
   }
