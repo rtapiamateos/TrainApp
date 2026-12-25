@@ -45,7 +45,7 @@
     const { data, error } = await sb.from('docs').select('ruta,datos').order('ruta').limit(1000);
     $('lect').hidden = !error;
     if (error) return;
-    docs = Object.fromEntries(data.map(d => [d.ruta, d.datos]));
+    docs = Object.fromEntries(data.filter(d => !d.datos.borrado).map(d => [d.ruta, d.datos]));
     guarda(); avisa();
     window.abreEnlace();
   }
@@ -81,7 +81,7 @@
       const { error } = await sb.auth.signUp({ ...datos, options: { data: { alta } } });
       if (error?.code === 'weak_password') return di('Elige una contraseña más larga o menos común.');
       // Si la cuenta ya existía, el inicio de sesión de abajo lo resuelve
-      if (error && !['user_already_exists', 'unexpected_failure'].includes(error.code)) return di('No he podido crear la cuenta. Comprueba la conexión.');
+      if (error && !['user_already_exists', 'unexpected_failure'].includes(error.code)) return di(error.status ? 'No se ha podido crear la cuenta. Revisa que el correo sea el tuyo y que el enlace esté completo.' : 'No hay conexión. Prueba otra vez.');
     }
     const { data, error } = await sb.auth.signInWithPassword(datos);
     if (error) return di(error.code !== 'invalid_credentials' ? 'No he podido entrar. Comprueba la conexión.'
