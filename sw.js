@@ -1,5 +1,5 @@
 // Guarda solo los archivos de la app, nunca los datos. Con red usa siempre la última versión.
-const CACHE = 'app-v2';
+const CACHE = 'app-v3';
 const ARCHIVOS = ['./', 'estilos.css', 'app.js', 'figuras.js', 'ejercicios.js', 'datos.js', 'config.js', 'vendor/supabase.js', 'fuentes/archivo.woff2', 'manifest.webmanifest', 'iconos/icono-192.png'];
 self.addEventListener('install', e => e.waitUntil(caches.open(CACHE).then(c => c.addAll(ARCHIVOS)).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(k => Promise.all(k.filter(x => x.startsWith('app-v') && x !== CACHE).map(x => caches.delete(x)))).then(() => self.clients.claim())));
