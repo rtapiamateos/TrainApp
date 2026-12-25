@@ -68,6 +68,6 @@ window.EJERCICIOS = (() => {
     'Series de carrera': { f: 'correr', e: 0, t: ['Fuerte pero parejo: la última igual que la primera.', 'Pasos rápidos, tronco apenas inclinado y brazos acompañando.', 'Recupera trotando lo que marque tu plan.'], o: 'Darlo todo en la primera.' },
     'Sprints en cuesta': { f: 'cuesta', e: 0, t: ['Calienta bien antes.', 'Sube con zancada potente, rodilla alta y brazos fuertes.', 'Inclina el cuerpo entero hacia la cuesta, sin doblarte por la cintura.', 'Baja andando hasta recuperar del todo.'], o: 'Alargar demasiado el paso.' },
   };
-  const igual = { 'Calentamiento suave': 'Trote suave', 'Trote entre series': 'Trote suave', 'Vuelta a la calma': 'Trote suave', 'Remo con el pecho apoyado': 'Remo en barra T, pecho apoyado', 'Tríceps': 'Tríceps en polea', 'Dominadas sin peso': 'Dominadas', 'Salto al cajón bajo, bajando andando': 'Salto al cajón, bajando andando' };
+  const igual = { 'Remo en barra T': 'Remo en barra T, pecho apoyado', 'Calentamiento suave': 'Trote suave', 'Trote entre series': 'Trote suave', 'Vuelta a la calma': 'Trote suave', 'Remo con el pecho apoyado': 'Remo en barra T, pecho apoyado', 'Tríceps': 'Tríceps en polea', 'Dominadas sin peso': 'Dominadas', 'Salto al cajón bajo, bajando andando': 'Salto al cajón, bajando andando' };
   return { busca: n => L[igual[n] || n] || (/^\d+ × \d+ min/.test(n) ? L['Series de carrera'] : undefined), nombres: () => [...Object.keys(L), ...Object.keys(igual)].sort((a, b) => a.localeCompare(b, 'es')) };
 })();
