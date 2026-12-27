@@ -32,11 +32,17 @@ create trigger solo_dueno before insert or update of email on auth.users for eac
 create table public.docs (
   usuario uuid not null default auth.uid() references auth.users(id) on delete cascade,
   ruta text not null check (ruta ~ '^[a-z]+/[A-Za-z0-9_-]+$'),
-  datos jsonb not null,
+  datos jsonb not null constraint docs_tamano check (octet_length(datos::text) <= 1000000),
   actualizado timestamptz not null default now(),
   primary key (usuario, ruta)
 );
+-- Lo que se cree después en public nace cerrado: hay que dar permiso a mano.
+alter default privileges for role postgres in schema public revoke all on tables from anon, authenticated;
+alter default privileges for role postgres in schema public revoke all on sequences from anon, authenticated;
+alter default privileges for role postgres in schema public revoke execute on functions from anon, authenticated;
+alter default privileges for role postgres revoke execute on functions from public;
 create function public.tocar() returns trigger language plpgsql set search_path = '' as $$ begin new.actualizado := now(); return new; end $$;
+revoke all on function public.tocar() from public, anon, authenticated;
 create trigger tocar before update on public.docs for each row execute function public.tocar();
 alter table public.docs enable row level security;
 revoke all on public.docs from anon, authenticated;

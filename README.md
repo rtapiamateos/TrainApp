@@ -16,10 +16,17 @@ App web instalable con el plan diario, el progreso y las sensaciones. Sin paso d
 
 Los datos no están aquí. Viven en Supabase, separados por usuario: cada cuenta solo lee y escribe lo suyo. Solo pueden registrarse los correos de `privado.acceso`. No subas datos ni claves secretas a este repositorio.
 
+## Seguridad
+
+- La clave de `config.js` es pública a propósito. Sin iniciar sesión, la base no deja leer ni escribir nada. Con sesión, las reglas de `base.sql` limitan cada cuenta a sus filas.
+- La cabecera `Content-Security-Policy` de `index.html` solo deja cargar archivos propios y conectar con esa base. Las librerías van en `vendor/`, con versión fija. Nada de scripts dentro del HTML.
+- Todo texto que venga de los datos pasa por `esc()` antes de llegar a `innerHTML`.
+- Una tabla nueva en `public` no es accesible hasta darle permisos y reglas de fila.
+
 ## Montar la tuya
 
 1. Crea un proyecto en Supabase. En `supabase/base.sql` cambia el correo y el código de alta, y ejecútalo en el editor SQL.
-2. Pon en `config.js` la dirección y la clave pública (publishable) de tu proyecto. Nunca la clave secreta.
+2. Pon en `config.js` la dirección y la clave pública (publishable) de tu proyecto, y la misma dirección en `connect-src`, en la cabecera de `index.html`. Nunca la clave secreta.
 3. Publica la carpeta con GitHub Pages u otro alojamiento estático con HTTPS.
 4. Abre `https://tu-app/#alta=TU-CODIGO` y crea tu cuenta. El código solo sirve una vez.
 5. En «Conexiones y datos» puedes crear tu plan desde un texto e importar tus entrenos. Para los gráficos por zonas, los avisos y los objetivos, guarda en `docs` un documento `estado/config` con `inicio`, `carrera {fecha, km}`, `peso {desde, meta}`, `banca`, `zonas`, `avisos` y `zonasPulso` (inicio de las zonas 2 a 5).

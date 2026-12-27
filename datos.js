@@ -1,5 +1,7 @@
 // Sesión, datos y conexión con Supabase. Los datos se guardan también en el móvil para poder verlos sin cobertura.
 (() => {
+  // Dentro de otra página no arranca: así nadie puede poner la app debajo de un botón engañoso.
+  if (window.top !== window.self) { document.body.textContent = ''; return; }
   const $ = id => document.getElementById(id);
   const COPIA = 'mis-entrenos-copia';
   const sb = supabase.createClient(CONFIG.url, CONFIG.clave);
@@ -91,6 +93,14 @@
     muestra(data.session);
   };
   $('salir').onclick = () => sb.auth.signOut({ scope: 'local' });
+  // Por si pierde el móvil o entró en un ordenador ajeno. Pide un segundo toque.
+  $('salirtodo').onclick = async e => {
+    const b = e.currentTarget;
+    if (!b.dataset.seguro) { b.dataset.seguro = 1; b.textContent = '¿Seguro? Cerrar en todos'; return; }
+    b.disabled = true;
+    const { error } = await sb.auth.signOut({ scope: 'global' });
+    if (error) { b.disabled = false; delete b.dataset.seguro; b.textContent = 'No se ha podido cerrar. Prueba otra vez'; }
+  };
 
   document.addEventListener('visibilitychange', () => { if (!document.hidden && enMarcha && Date.now() - ultima > 30000) actualiza(); });
   addEventListener('online', () => enMarcha && actualiza());
