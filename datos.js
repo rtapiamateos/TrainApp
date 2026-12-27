@@ -49,6 +49,7 @@
     if (error) return;
     docs = Object.fromEntries(data.filter(d => !d.datos.borrado).map(d => [d.ruta, d.datos]));
     guarda(); avisa();
+    window.cargado();
     window.abreEnlace();
   }
 

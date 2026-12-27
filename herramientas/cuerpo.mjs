@@ -65,7 +65,7 @@ ma(puno, [-4, .4, -3], [-2.2, -1.8, -3.6], 1.7, 1.3, 1); ma(puno, [-2.2, -1.8, -
 ma(abierta, [-1.5, 0, 0], [2, .2, 0], 2.4, 2.4, 2); ma(abierta, [3, .1, -2], [6.6, 0, -2.4], 1.7, 1.5, 2); ma(abierta, [3, .1, 1.8], [6.6, 0, 2], 1.7, 1.4, 2); ma(abierta, [2.6, 0, 0], [7, 0, 0], 1.7, 1.5, 2);
 for (const [z, l, o] of [[-3, 6.2, -.8], [-1, 7.2, -.2], [1, 6.7, .3], [2.9, 5, .9]]) ma(abierta, [7, 0, z], [7 + l, -.5, z + o], 1.05, .8, .4);
 ma(abierta, [1.6, -.4, -2.6], [5.4, -1, -5.6], 1.5, 1.1, 1); ma(abierta, [5.4, -1, -5.6], [7.6, -1.1, -6.2], 1.1, .85, .5);
-const M = [malla(p => une(P, p, suela), [-14, -96, -60], [19, 88, 60], 1.15, 4), malla(p => une(puno, p), [-10, -6, -7], [6, 7, 7], .62, 2), malla(p => une(abierta, p), [-5, -5, -9], [17, 5, 6], .62, 2)];
+const M = [malla(p => une(P, p, suela), [-18, -96, -60], [19, 88, 60], 1.15, 4), malla(p => une(puno, p), [-10, -6, -7], [6, 7, 7], .62, 2), malla(p => une(abierta, p), [-5, -5, -9], [17, 5, 6], .62, 2)];
 // Archivo: por cada malla, cuántos vértices e índices; después posiciones (centésimas de cm, 16 bits) e índices
 const cab = new Uint32Array(M.flatMap(m => [m.ver.length, m.ind.length])), tro = [Buffer.from(cab.buffer)];
 for (const m of M) { tro.push(Buffer.from(new Int16Array(m.ver.flat().map(v => Math.round(v * 100))).buffer), Buffer.from(new Uint16Array(m.ind).buffer)); if (m.ver.length > 65535) throw Error('demasiados vértices'); }

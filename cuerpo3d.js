@@ -44,26 +44,33 @@ window.CUERPO3D = (() => {
     return w;
   }
   // Dónde está cada músculo en la postura neutra: [desde, hasta, radio…]
-  const F = 1, MUS = (() => {
+  const MUS = (() => {
     const br = (t, dx, o) => V.s(V.s(V.s([0, 50, 18], [0, -.766, .643], t * 30), X, dx), [0, .643, .766], o), an = (t, dx, o) => V.s(V.s(V.s([0, 27, 37.3], [0, -.766, .643], t * 25), X, dx), [0, .643, .766], o), mu = (t, dx, o) => [dx, -t * 42.8, 9 + t * 4.3 + o], pi = (t, dx, o) => [dx, -42.8 - t * 42.8, 13.3 + t * 4.3 + o];
     return { pecho: [[[8, 42, 12.5], [9.5, 38.5, 5], 5.6]], dorsal: [[[-6, 40, 14.5], [-8, 25, 7], 5.6], [[-8, 31, 10], [-9, 20, 4.5], 3.6]], alta: [[[-9, 49, 8], [-10, 34, 3], 4.8], [[-7, 53, 9], [-9, 46, 3], 4]], hombro: [[br(0, 0, 4), br(.34, 0, 4.6), 5.6], [br(.02, 4, 1), br(.3, 3, 2), 3.8], [br(.02, -4, 1), br(.3, -3, 2), 3.8]], biceps: [[br(.4, 4, 0), br(.86, 3.6, 0), 2.9]], triceps: [[br(.3, -4, .6), br(.84, -3.6, .6), 3.2]],
-      abd: [[[9, 33, 2.6], [8.6, 8, 2.4], 4]], obli: [[[4, 23, 11.5], [4, 9, 12], 4.4]], gluteo: [[[-10, 0, 7], [-9.5, -7, 8.5], 7]], cuad: [[mu(.24, 7, 1), mu(.86, 5, 1), 5.4]], isq: [[mu(.3, -7.4, .4), mu(.88, -5, .4), 5]], adu: [[mu(.06, .5, -6), mu(.6, .5, -6), 4.8]], gemelo: [[pi(.12, -5, 0), pi(.5, -3.4, 0), 4.7]], tibial: [[pi(.14, 3.6, 1.4), pi(.72, 2.4, .6), 2.5]], lumbar: [[[-9, 24, 3.2], [-9, 7, 3.2], 4]], serrato: [[[4, 35, 14.5], [6, 25, 12.5], 3.6]], psoas: [[[8, 10, 5], [7.6, -7, 9.5], 4]], ante: [[an(.05, 0, 0), an(.62, 0, 0), 5]] };
+      abd: [[[9, 33, 2.6], [8.6, 8, 2.4], 4]], obli: [[[4, 23, 11.5], [4, 9, 12], 4.4]], gluteo: [[[-10, 0, 7], [-9.5, -7, 8.5], 8]], cuad: [[mu(.24, 7, 1), mu(.86, 5, 1), 5.4]], isq: [[mu(.3, -7.4, .4), mu(.88, -5, .4), 5]], adu: [[mu(.06, .5, -6), mu(.6, .5, -6), 4.8]], gemelo: [[pi(.12, -5, 0), pi(.5, -3.4, 0), 4.7]], tibial: [[pi(.14, 3.6, 1.4), pi(.72, 2.4, .6), 2.5]], lumbar: [[[-9, 24, 3.2], [-9, 7, 3.2], 4]], serrato: [[[4, 35, 14.5], [6, 25, 12.5], 3.6]], psoas: [[[8, 10, 5], [7.6, -7, 9.5], 4]], ante: [[an(.05, 0, 0), an(.62, 0, 0), 5]] };
   })();
-  function activa(pos, mus) {
+  function activa(pos, mus, borde = .9) {
     const n = pos.length / 3, o = new Float32Array(n);
     for (const m of mus) { const [id, lado] = m.split(':'); for (const [a, b, r] of MUS[id]) for (const z of lado ? [lado === 'r' ? 1 : -1] : [1, -1]) {
       const d = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], l = V.p(d, d);
-      for (let i = 0; i < n; i++) { const p = [pos[i * 3] - a[0], pos[i * 3 + 1] - a[1], pos[i * 3 + 2] * z - a[2]], t = Math.max(0, Math.min(1, V.p(p, d) / l)), e = Math.hypot(p[0] - d[0] * t, p[1] - d[1] * t, p[2] - d[2] * t); const v = 1 - suave(e, r - .9, r + 1.1); if (v > o[i]) o[i] = v; }
+      for (let i = 0; i < n; i++) { const p = [pos[i * 3] - a[0], pos[i * 3 + 1] - a[1], pos[i * 3 + 2] * z - a[2]], t = Math.max(0, Math.min(1, V.p(p, d) / l)), e = Math.hypot(p[0] - d[0] * t, p[1] - d[1] * t, p[2] - d[2] * t); const v = 1 - suave(e, r - borde, r + borde + .2); if (v > o[i]) o[i] = v; }
     } }
     return o;
   }
+  // Mapa muscular: cada punto se queda con el valor (0 a 1) del músculo que más lo cubre
+  function calor(pos, val) {
+    const o = new Float32Array(pos.length / 3);
+    for (const [m, v] of Object.entries(val)) { if (!zonas.has(m)) zonas.set(m, activa(pos, [m], 2)); const z = zonas.get(m); for (let i = 0; i < o.length; i++) if (z[i] * v > o[i]) o[i] = z[i] * v; }
+    return o;
+  }
+  const zonas = new Map();
 
   const LUZ = `vec3 luz(vec3 c,vec3 n,float br){n=normalize(n);float k=dot(n,normalize(vec3(-.42,.78,.5)))*.5+.5,f=max(n.z,0.);vec3 s=mix(vec3(.40,.47,.66),vec3(1.10,1.09,1.07),smoothstep(.12,1.,k));vec3 h=normalize(vec3(-.42,.78,1.5));float e=pow(max(dot(n,h),0.),26.)*br,o=pow(1.-f,3.)*.16;return c*s+e+o*vec3(.55,.7,1.);}`;
   const VS = `attribute vec3 p,n;attribute vec4 bi,bw;attribute float ac;uniform vec4 B[69];uniform vec3 cx,cy,cz;uniform vec4 en;uniform float aire,som;varying vec3 vn,vp;varying float va;
 void main(){vp=p;va=ac;vec3 q=p+n*aire*smoothstep(12.,34.,p.y)*(1.-smoothstep(40.,52.,p.y))*step(abs(p.z),16.)*(p.x>0.?1.:.3);vec4 a=vec4(0.),b=a,c=a;for(int i=0;i<4;i++){int j=int((i==0?bi.x:i==1?bi.y:i==2?bi.z:bi.w)+.5)*3;float w=i==0?bw.x:i==1?bw.y:i==2?bw.z:bw.w;a+=B[j]*w;b+=B[j+1]*w;c+=B[j+2]*w;}
 vec4 h=vec4(q,1.);vec3 g=vec3(dot(a,h),dot(b,h),dot(c,h)),m=vec3(dot(a.xyz,n),dot(b.xyz,n),dot(c.xyz,n));if(som>.5)g=vec3(g.x+g.y*.22,.1,g.z-g.y*.12);vn=vec3(dot(m,cx),dot(m,cy),dot(m,cz));gl_Position=vec4(dot(g,cx)*en.x+en.z,dot(g,cy)*en.y+en.w,-dot(g,cz)/500.,1.);}`;
-  const FS = `precision highp float;varying vec3 vn,vp;varying float va;uniform float som;${LUZ}
-void main(){if(som>.5){gl_FragColor=vec4(.1,.2,.42,1.);return;}vec3 piel=vec3(.76,.81,.90),c=piel,az=vec3(.10,.35,1.),pan=vec3(.13,.21,.42),tin=vec3(.07,.12,.24);float br=.07,y=vp.y,z=abs(vp.z);
+  const FS = `precision highp float;varying vec3 vn,vp;varying float va;uniform float som,cal;uniform vec3 k0,k1,k2;${LUZ}
+void main(){if(som>.5){gl_FragColor=vec4(.1,.2,.42,1.);return;}if(cal>.5){vec3 m=va<.5?mix(k0,k1,va*2.):mix(k1,k2,va*2.-1.);gl_FragColor=vec4(luz(m,vn,.1),1.);return;}vec3 piel=vec3(.76,.81,.90),c=piel,az=vec3(.10,.35,1.),pan=vec3(.13,.21,.42),tin=vec3(.07,.12,.24);float br=.07,y=vp.y,z=abs(vp.z);
 if(z<25.&&y<7.6&&y>-19.4){c=pan;br=.05;if(y>5.4)c=pan*1.5;}
 if(y<-80.){c=vec3(.95,.97,1.);if(y<-83.4&&!(vp.x>1.5&&vp.x<6.5&&y>-85.6)){c=tin;br=.16;}if(y<-91.6)c=vec3(.93,.95,.99);}
 if(y>62.&&z<12.){float l=72.6+vp.x*.62+(vp.x>4.?(vp.x-4.)*1.1:0.);bool or=z>7.9&&vp.x>-3.&&vp.x<2.2&&y<73.8;if(y>l&&!or&&y>64.){c=tin;br=.12;}
@@ -72,7 +79,7 @@ c=mix(c,az,va*.94);gl_FragColor=vec4(luz(c,vn,br),1.);}`;
   const VO = `attribute vec3 p,n;uniform mat4 M;uniform vec3 cx,cy,cz;uniform vec4 en;uniform float som;varying vec3 vn;void main(){vec3 g=(M*vec4(p,1.)).xyz,m=mat3(M)*n;if(som>.5)g=vec3(g.x+g.y*.22,.1,g.z-g.y*.12);vn=vec3(dot(m,cx),dot(m,cy),dot(m,cz));gl_Position=vec4(dot(g,cx)*en.x+en.z,dot(g,cy)*en.y+en.w,-dot(g,cz)/500.,1.);}`;
   const FO = `precision highp float;varying vec3 vn;uniform vec3 col;uniform float som,bri;${LUZ}void main(){gl_FragColor=som>.5?vec4(.1,.2,.42,1.):bri<0.?vec4(col*(.98+.05*normalize(vn).x),1.):vec4(luz(col,vn,bri),1.);}`;
 
-  let gl = null, cv, prog, po, M = null, estado = 'nada', aviso = [];
+  let ultCalor = '', gl = null, cv, prog, po, M = null, estado = 'nada', aviso = [];
   const act = new Map(), buf = (d, t = gl.ARRAY_BUFFER) => { const b = gl.createBuffer(); gl.bindBuffer(t, b); gl.bufferData(t, d, gl.STATIC_DRAW); return b; };
   function programa(v, f, at) {
     const p = gl.createProgram(); for (const [t, s] of [[gl.VERTEX_SHADER, v], [gl.FRAGMENT_SHADER, f]]) { const h = gl.createShader(t); gl.shaderSource(h, s); gl.compileShader(h); if (!gl.getShaderParameter(h, gl.COMPILE_STATUS)) throw Error(gl.getShaderInfoLog(h)); gl.attachShader(p, h); }
@@ -95,7 +102,7 @@ c=mix(c,az,va*.94);gl_FragColor=vec4(luz(c,vn,br),1.);}`;
     const [pos, ind] = lee(0), n = pos.length / 3, bi = new Uint8Array(n * 4), bw = new Uint8Array(n * 4);
     for (let i = 0; i < n; i++) { const w = pesos([pos[i * 3], pos[i * 3 + 1], pos[i * 3 + 2]]), m = [...w.keys()].filter(j => w[j] > .003).sort((x, y) => w[y] - w[x]).slice(0, 4), t = m.reduce((a, j) => a + w[j], 0); m.forEach((j, q) => { bi[i * 4 + q] = j; bw[i * 4 + q] = Math.round(w[j] / t * 255); }); bw[i * 4] += 255 - bw[i * 4] - bw[i * 4 + 1] - bw[i * 4 + 2] - bw[i * 4 + 3]; }
     cv = document.createElement('canvas'); gl = cv.getContext('webgl', { antialias: true, alpha: true, premultipliedAlpha: true }); if (!gl) throw Error('sin WebGL');
-    cv.addEventListener('webglcontextlost', () => { gl = null; estado = 'no'; });
+    cv.addEventListener('webglcontextlost', e => { e.preventDefault(); gl = null; estado = 'nada'; act.clear(); zonas.clear(); ultCalor = ''; }); // se vuelve a cargar en el próximo dibujo
     prog = programa(VS, FS, ['p', 'n', 'bi', 'bw', 'ac']); po = programa(VO, FO, ['p', 'n']);
     M = { pos, cuerpo: { ...solido(pos, ind), bi: buf(bi), bw: buf(bw) }, puno: solido(...lee(1)), abierta: solido(...lee(2)), ...formas() };
   }
@@ -118,6 +125,8 @@ c=mix(c,az,va*.94);gl_FragColor=vec4(luz(c,vn,br),1.);}`;
     const en = [2 * enc.k / W, 2 * enc.k / H, 2 * enc.ox / W - 1, 1 - 2 * enc.oy / H], ma = {};
     for (const [k] of lados) ma[k] = { ...(esc.F.ma?.[k] || esc.F.ma?.t || {}) };
     const cuerpos = [{ J: esc.J, act: esc.id, mus: esc.F.m || [], ma }, ...(esc.J2 ? [{ J: esc.J2, act: '-', mus: [], ma: { r: {}, l: {} } }] : [])];
+    const K = esc.calor;
+    if (K) { const f = JSON.stringify(K.val); if (K.val && f !== ultCalor) { ultCalor = f; if (act.has(esc.id)) gl.deleteBuffer(act.get(esc.id)); act.set(esc.id, buf(calor(M.pos, K.val))); } }
     for (const c of cuerpos) { c.B = huesos(c.J, c.ma); if (!act.has(c.act)) act.set(c.act, buf(activa(M.pos, c.mus))); }
     const usa = (p, s) => { gl.useProgram(p.p); gl.uniform3fv(p.u.cx, cam.x); gl.uniform3fv(p.u.cy, cam.y); gl.uniform3fv(p.u.cz, cam.z); gl.uniform4fv(p.u.en, en); gl.uniform1f(p.u.som, s); };
     const atr = (i, b, n, t = gl.FLOAT, norm = false) => { gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, n, t, norm, 0, 0); };
@@ -129,14 +138,14 @@ c=mix(c,az,va*.94);gl_FragColor=vec4(luz(c,vn,br),1.);}`;
       else if (q.k === 'b') { q.pts.forEach(([p, r], i) => { bolita(p, r, c, .12); if (i) tubo(q.pts[i - 1][0], p, (r + q.pts[i - 1][1]) / 2, c, .12); }); }
       else if (q.k === 'd') { const [x, y, z] = ejes(q.n), d = (r, g, k, b) => pon(M.cil, mat(V.x(x, r), V.x(y, r), V.x(z, g / 2), q.c), k, b); d(q.r, q.g, c, .1); if (q.r > 9 && !s) { d(q.r * .93, q.g + .5, c.map(v => v * 1.5), .1); d(q.r * .72, q.g + .9, c.map(v => v * .85), .1); d(q.r * .3, q.g + 1.6, rgb('#8c99b0'), .3); } }
       else pon(M.cubo, mat(V.x(q.u, q.h[0]), V.x(q.v, q.h[1]), V.x(q.w, q.h[2]), q.c), c, q.atras ? -1 : .04); } };
-    const gente = s => { usa(prog, s); gl.uniform1f(prog.u.aire, esc.aire); atr(0, M.cuerpo.p, 3); atr(1, M.cuerpo.n, 3); atr(2, M.cuerpo.bi, 4, gl.UNSIGNED_BYTE); atr(3, M.cuerpo.bw, 4, gl.UNSIGNED_BYTE, true); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, M.cuerpo.i);
+    const gente = s => { usa(prog, s); gl.uniform1f(prog.u.aire, esc.aire); gl.uniform1f(prog.u.cal, K ? 1 : 0); if (K) { gl.uniform3fv(prog.u.k0, K.base); gl.uniform3fv(prog.u.k1, K.c1); gl.uniform3fv(prog.u.k2, K.c2); } atr(0, M.cuerpo.p, 3); atr(1, M.cuerpo.n, 3); atr(2, M.cuerpo.bi, 4, gl.UNSIGNED_BYTE); atr(3, M.cuerpo.bw, 4, gl.UNSIGNED_BYTE, true); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, M.cuerpo.i);
       for (const c of cuerpos) { atr(4, act.get(c.act), 1); gl.uniform4fv(prog.u.B, c.B); gl.drawElements(gl.TRIANGLES, M.cuerpo.c, gl.UNSIGNED_SHORT, 0); } for (const i of [2, 3, 4]) gl.disableVertexAttribArray(i); usa(po, s); ult = null;
-      for (const c of cuerpos) for (const [k, z] of lados) pon(c.ma[k].puno ? M.puno : M.abierta, mano(c.J, k, c.ma[k], z), [.76, .81, .90], .08); };
+      for (const c of cuerpos) for (const [k, z] of lados) pon(c.ma[k].puno ? M.puno : M.abierta, mano(c.J, k, c.ma[k], z), K ? K.base : [.76, .81, .90], .08); };
     const cosa = esc.x || [], fondo = cosa.filter(q => q.atras), resto = cosa.filter(q => !q.atras);
     gl.disable(gl.CULL_FACE); gl.disable(gl.BLEND);
     // Sombra: todo aplastado contra el suelo, pequeño y luego ampliado para que quede difusa
     const e = 5, sw = Math.ceil(w / e), sh = Math.ceil(h / e); gl.viewport(0, h - sh, sw, sh); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); gl.disable(gl.DEPTH_TEST); gente(1); cosas(1, resto); gl.flush();
-    ctx.save(); ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high'; for (const [d, a] of [[0, .1], [1.6, .06], [-1.6, .06]]) { ctx.globalAlpha = a; ctx.drawImage(cv, 0, 0, sw, sh, d, d * .5, W, H); } ctx.restore();
+    if (!K) { ctx.save(); ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high'; for (const [d, a] of [[0, .1], [1.6, .06], [-1.6, .06]]) { ctx.globalAlpha = a; ctx.drawImage(cv, 0, 0, sw, sh, d, d * .5, W, H); } ctx.restore(); }
     gl.viewport(0, 0, w, h); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); gl.enable(gl.DEPTH_TEST);
     if (fondo.length) { usa(po, 0); ult = null; cosas(0, fondo); gl.clear(gl.DEPTH_BUFFER_BIT); }
     gente(0); cosas(0, resto); ctx.drawImage(cv, 0, 0, W, H); return true;

@@ -8,6 +8,10 @@ App web instalable con el plan diario, el progreso y las sensaciones. Sin paso d
 - `figuras.js`: motor de las animaciones en 3D, dibujadas en un lienzo sin librerías.
 - `posturas.js`: posturas, material y músculos de cada animación.
 - `cuerpo3d.js` y `cuerpo.bin`: el cuerpo de una sola malla, con WebGL. La malla se genera con `node herramientas/cuerpo.mjs`. Sin WebGL, `figuras.js` dibuja una versión más sencilla.
+- `musculos.js`: mapa muscular en 3D y qué músculos trabaja cada ejercicio de Hevy.
+- `paisaje.js`: carreras en 3D, una pared por carrera con su pulso, ritmo o altitud.
+- `tema.js`: fondo claro u oscuro. De entrada, oscuro en el ordenador y claro en el móvil.
+- `estilos.css` y `pc.css`: estilos comunes y versión para ordenador (desde 1024 px de ancho). `fondo.svg` es su paisaje.
 - `crono.js`: temporizador de los ejercicios por tiempo.
 - `importar.js`: lectura en el móvil del CSV de Hevy y de actividades GPX o TCX.
 - `config.js`: dirección y clave pública de Supabase.
