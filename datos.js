@@ -71,7 +71,7 @@
   if (alta) {
     $('saludo').textContent = 'Crea tu cuenta con tu correo y una contraseña';
     $('bent').textContent = 'Crear mi cuenta';
-    $('clave').autocomplete = 'new-password'; $('clave').minLength = 10;
+    $('clave').autocomplete = 'new-password'; $('clave').minLength = 12;
     $('pista').hidden = false;
   }
   $('fent').onsubmit = async e => {
@@ -93,6 +93,23 @@
     muestra(data.session);
   };
   $('salir').onclick = () => sb.auth.signOut({ scope: 'local' });
+  // Cambiar la contraseña: pide la actual, y al acabar deja abierta solo esta sesión.
+  $('fclave').onsubmit = async e => {
+    e.preventDefault();
+    const nueva = $('cl1').value, di = t => { $('mclave').textContent = t; $('bclave').disabled = false; };
+    if (nueva !== $('cl2').value) return di('Las dos contraseñas nuevas no coinciden.');
+    if (new Set(nueva).size < 6) return di('Es demasiado fácil de adivinar. Usa más caracteres distintos.');
+    $('bclave').disabled = true; $('mclave').textContent = 'Cambiando…';
+    const { data: { session } } = await sb.auth.getSession();
+    if (!session) return di('Tu sesión ha caducado. Vuelve a entrar.');
+    const { error: mal } = await sb.auth.signInWithPassword({ email: session.user.email, password: $('cl0').value });
+    if (mal) return di(mal.code === 'invalid_credentials' ? 'La contraseña actual no es correcta.' : 'No se ha podido comprobar. Prueba otra vez.');
+    const { error } = await sb.auth.updateUser({ password: nueva });
+    if (error) return di({ weak_password: 'Elige una más larga o menos común.', same_password: 'La nueva tiene que ser distinta de la actual.' }[error.code] || 'No se ha podido cambiar. Sigue valiendo la de antes.');
+    const { error: resto } = await sb.auth.signOut({ scope: 'others' });
+    $('fclave').reset();
+    di(resto ? 'Contraseña cambiada, pero no se han cerrado los otros dispositivos. Usa «Cerrar en todos los dispositivos».' : 'Contraseña cambiada y otros dispositivos cerrados.');
+  };
   // Por si pierde el móvil o entró en un ordenador ajeno. Pide un segundo toque.
   $('salirtodo').onclick = async e => {
     const b = e.currentTarget;
